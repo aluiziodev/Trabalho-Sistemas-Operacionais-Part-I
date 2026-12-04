@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -u
+set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT_DIR"
@@ -63,7 +63,7 @@ fi
 pass "N=0 s imediato"
 
 # 5) N=0 com s apos 1 segundo
-out=$(bash -c "sleep 1; printf 's\\n' | timeout 20s ./atendimento 0 1" 2>&1) || fail "N=0 com s apos 1s falhou"
+out=$(bash -c "(sleep 1; printf 's\\n') | timeout 20s ./atendimento 0 1" 2>&1) || fail "N=0 com s apos 1s falhou"
 printf '%s\n' "$out"
 if ! printf '%s\n' "$out" | grep -Eq 'Taxa de satisfacao:.*\(0/0\)'; then
     fail "N=0 com s apos 1s nao finalizou com 0/0"
@@ -102,11 +102,8 @@ pass "Ctrl-C no meio"
 # 8) N=120 cobre pausa em 100 e atende 120
 out=$(timeout 60s ./atendimento 120 100 </dev/null 2>&1) || fail "N=120 falhou ou travou"
 printf '%s\n' "$out"
-if ! printf '%s\n' "$out" | grep -Eq 'Taxa de satisfacao:.*\(120/120\)'; then
-    # pode sair 0/120 em caso de X muito pequeno, mas nao deve ultrapassar 120
-    if ! printf '%s\n' "$out" | grep -Eq 'Taxa de satisfacao:.*\([0-9]+/[0-9]+\)'; then
-        fail "N=120 nao produziu resultado final"
-    fi
+if ! printf '%s\n' "$out" | grep -Eq 'Taxa de satisfacao:.*\([0-9]+/120\)'; then
+    fail "N=120 nao produziu denominador correto"
 fi
 pass "N=120"
 

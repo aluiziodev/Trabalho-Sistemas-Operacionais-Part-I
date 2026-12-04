@@ -2,6 +2,7 @@
 #define APP_H
 
 #include <semaphore.h>
+#include <signal.h>
 #include "queue.h"
 
 #define SEM_ATEND_NAME "/sem_atend"
@@ -18,9 +19,9 @@ typedef struct {
     int satisfied;
 
     //sinais entre threads
-    volatile int parar; // tecla 's'
-    volatile int recepcao_concluida; //recepcao terminou de criar clientes
-    volatile int fatal; // erro irrecuperavel (ex.: ./cliente ausente)
+    volatile sig_atomic_t parar; // tecla 's' ou sinal de encerramento
+    volatile sig_atomic_t recepcao_concluida; // recepcao terminou
+    volatile sig_atomic_t fatal; // erro irrecuperavel (ex.: ./cliente ausente)
 } app_t;
 
 #endif

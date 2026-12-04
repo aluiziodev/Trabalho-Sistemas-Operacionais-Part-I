@@ -1,4 +1,5 @@
 #include <errno.h>
+#include <limits.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,13 +38,15 @@ static int validar_argumentos(int argc, char **argv, int *n, long *x) {
 
     errno = 0;
     long valor_n = strtol(argv[1], &fim, 10);
-    if (errno != 0 || fim == argv[1] || *fim != '\0' || valor_n < 0) {
+    if (errno != 0 || fim == argv[1] || *fim != '\0' || valor_n < 0 ||
+        valor_n > INT_MAX) {
         return 0;
     }
 
     errno = 0;
     long valor_x = strtol(argv[2], &fim, 10);
-    if (errno != 0 || fim == argv[2] || *fim != '\0' || valor_x <= 0) {
+    if (errno != 0 || fim == argv[2] || *fim != '\0' || valor_x <= 0 ||
+        valor_x > LONG_MAX / 2) {
         return 0;
     }
 
@@ -55,13 +58,10 @@ static int validar_argumentos(int argc, char **argv, int *n, long *x) {
 static void tratar_sinal(int sinal) {
     (void)sinal;
     sinal_de_saida = 1;
-
     if (aplicacao_global != NULL) {
         aplicacao_global->parar = 1;
         aplicacao_global->recepcao_concluida = 1;
     }
-
-    teclado_restore();
 }
 
 static void encerrar_cliente(pid_t pid) {
@@ -171,12 +171,22 @@ int main(int argc, char **argv) {
 
     if (sinal_de_saida) {
         aplicacao.parar = 1;
+        aplicacao.recepcao_concluida = 1;
     }
 
     analyst_flush();
     analyst_stop();
     matar_clientes_restantes(&aplicacao);
     teclado_restore();
+
+    if (aplicacao.sem_atend != SEM_FAILED && aplicacao.sem_atend != NULL) {
+        sem_close(aplicacao.sem_atend);
+        aplicacao.sem_atend = SEM_FAILED;
+    }
+    if (aplicacao.sem_block != SEM_FAILED && aplicacao.sem_block != NULL) {
+        sem_close(aplicacao.sem_block);
+        aplicacao.sem_block = SEM_FAILED;
+    }
 
     sem_unlink(SEM_ATEND_NAME);
     sem_unlink(SEM_BLOCK_NAME);

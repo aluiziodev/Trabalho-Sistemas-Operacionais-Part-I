@@ -10,6 +10,7 @@
 static struct termios terminal_salvo;
 static int terminal_salvo_valido = 0;
 static int teclado_fd = -1;
+static int flags_originais = -1;
 
 static void configurar_teclado(int fd) {
     if (fd < 0) {
@@ -26,6 +27,7 @@ static void configurar_teclado(int fd) {
         if (tcsetattr(fd, TCSANOW, &terminal) == 0) {
             int flags = fcntl(fd, F_GETFL, 0);
             if (flags != -1) {
+                flags_originais = flags;
                 fcntl(fd, F_SETFL, flags | O_NONBLOCK);
             }
             teclado_fd = fd;
@@ -78,8 +80,11 @@ void teclado_restore(void) {
     if (teclado_fd >= 0) {
         int flags = fcntl(teclado_fd, F_GETFL, 0);
         if (flags != -1) {
-            fcntl(teclado_fd, F_SETFL, flags & ~O_NONBLOCK);
+            if (flags_originais != -1) {
+                fcntl(teclado_fd, F_SETFL, flags_originais);
+            }
         }
         teclado_fd = -1;
+        flags_originais = -1;
     }
 }
