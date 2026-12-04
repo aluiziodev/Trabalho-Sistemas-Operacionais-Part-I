@@ -27,12 +27,15 @@ TESTS = \
 	$(TEST_DIR)/test_analyst \
 	$(TEST_DIR)/test_attendant
 
-.PHONY: all test clean bench bench-polling
+.PHONY: all test integration clean bench bench-polling
 
 all: $(CLIENTE) $(ANALISTA) $(ATENDIMENTO) $(TESTS)
 
 bench:
-	./bench.sh
+	./bench.sh 200 500 5
+
+integration: all
+	bash integration.sh
 
 bench-polling:
 	./polling_bench.sh
