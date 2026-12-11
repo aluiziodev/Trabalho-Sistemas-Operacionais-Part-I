@@ -6,7 +6,7 @@
 #include <ucontext.h>
 #include <stdbool.h>
 
-#define STACK_SIZE (64 * 1024) //pilha de 64KB
+#define STACK_SIZE (128 * 1024) //pilha de 128KB
 #define MAX_THREADS 16
 
 typedef struct {
